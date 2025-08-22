@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แอปวิทยุ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+        }
+        /* เพิ่ม CSS animation สำหรับการหมุน */
+        #radio-image {
+            animation: rotate 10s linear infinite;
+        }
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-800 to-purple-900 text-white flex flex-col items-center justify-start min-h-screen py-10">
+    <h1 class="text-4xl font-semibold mb-8 text-center bg-gradient-to-r from-pink-500 to-violet-500 text-transparent bg-clip-text">FAMILY Radio
+วิทยุออนไลน์</h1>
+
+    <div id="player-container" class="bg-white/10 backdrop-blur-lg rounded-xl shadow-lg p-6 space-y-4 max-w-md w-full">
+        <div id="now-playing" class="text-center space-y-2">
+            <img id="radio-image" src="https://placehold.co/200x200/EEE/31343C" alt="Now Playing" class="w-40 h-40 rounded-full mx-auto shadow-md">
+            <div id="track-info">
+                <p id="artist" class="text-lg font-semibold text-gray-300">ศิลปิน</p>
+                <p id="title" class="text-xl font-bold text-white">เพลง</p>
+                <p id="station" class="text-md italic text-gray-400">สถานี</p>
+            </div>
+        </div>
+
+        <div id="controls" class="flex items-center justify-center space-x-6">
+            <button id="prev-btn" class="control-btn" aria-label="Previous Station">
+                <i data-lucide="skip-back" class="w-8 h-8 text-gray-300 hover:text-white transition-colors"></i>
+            </button>
+            <button id="play-pause-btn" class="control-btn" aria-label="Play/Pause">
+                <i data-lucide="play" class="w-10 h-10 text-white"></i>
+            </button>
+            <button id="next-btn" class="control-btn" aria-label="Next Station">
+                <i data-lucide="skip-forward" class="w-8 h-8 text-gray-300 hover:text-white transition-colors"></i>
+            </button>
+        </div>
+
+        <!-- ส่วนควบคุมระดับเสียงถูกลบออกแล้ว -->
+
+        <div id="station-list-container" class="w-full">
+            <label for="station-list" class="block text-sm font-medium text-gray-300 mb-2">สถานีวิทยุ</label>
+            <select id="station-list" class="w-full bg-gray-700/50 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5">
+                <option value="" disabled selected>กำลังโหลดสถานี...</option>
+            </select>
+        </div>
+        <p id="error-message" class="text-red-500 text-center mt-4"></p>
+    </div>
+
+    <script src="https://unpkg.com/lucide-react@latest/umd/lucide-react.min.js"></script>
+    <script>
+        const stations = [
+             {
+                name: " 90 ลูกทุ่ง รักไทย",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "http://radio11.plathong.net:8896/;stream.mp3",
+                imageUrl: "https://i.postimg.cc/D0ZXm9RB/90.jpg",
+            },
+            {
+                name: " ลูกทุ่งเน็ตเวิร์ค ",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "http://media.login.in.th:8200/;stream.mp3",
+                imageUrl: "https://i.postimg.cc/WzLGzNMj/image.png",
+            },
+            {
+                name: " FM 95 ลูกทุ่งมหานคร",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://rcdn.mcot.net/radiocdn_edge/fm95.stream_aac/chunklist.m3u8",
+                imageUrl: "https://i.postimg.cc/tgTX8Fnn/FM-95.png",
+            },
+            {
+                name: "Request Radio Country Music ",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "http://27.254.142.208:8200/stream/1/",
+                imageUrl: "https://i.postimg.cc/j2d2qBLv/Request-Radio-Country-Music.png",
+            },
+            {
+                name: " COOL Fahrenheit 93 FM",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://coolism-web.cdn.byteark.com/;stream/1",
+                imageUrl: "https://i.postimg.cc/9fQSSG1q/cool.png",
+            },
+            {
+                name: "Green Wave 106.5 FM",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://atimeonline3.smartclick.co.th/green",
+                imageUrl: "https://i.postimg.cc/rFxZn8XW/green-wave.jpg",
+            },
+            {
+                name: "FLEX 104.5 FM",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://streaming.flexconnect.net/voiceflex/voiceflex/playlist.m3u8",
+                imageUrl: "https://i.postimg.cc/KYTnF5FH/FLEX-104-5-FM.jpg",
+            },
+            {
+                name: "EFM 94.0",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://atimeonline3.smartclick.co.th/efm",
+                imageUrl: "https://i.postimg.cc/d1jwyDG9/EFM-94-0.jpg",
+            },
+            {
+                name: "The Shock 101",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://streaming.flexconnect.net/voiceflex/voiceflex/chunklist_w964738255.m3u8",
+                imageUrl: "https://i.postimg.cc/htfWtXXm/The-Shock-101.png",
+            },
+            {
+                name: "Request Radio For Life",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "https://cast.requestradio.in.th:830/https:/cast.requestradio.in.th:830/",
+                imageUrl: "https://i.postimg.cc/j2d2qBLv/Request-Radio-Country-Music.png",
+            },
+            {
+                name: "Request Radio",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "http://cast.requestradio.in.th:8100/stream",
+                imageUrl: "https://i.postimg.cc/j2d2qBLv/Request-Radio-Country-Music.png",
+            },
+            {
+                name: " Request Radio International Music",
+                artist: "ศิลปินต่างๆ",
+                title: "เพลงฮิต",
+                url: "http://27.254.142.208:8400/stream/1/",
+                imageUrl: "https://i.postimg.cc/j2d2qBLv/Request-Radio-Country-Music.png",
+            },
+        ];
+
+        const player = new Audio();
+        let currentStationIndex = 0;
+        let isPlaying = false;
+
+        const radioImage = document.getElementById("radio-image");
+        const artistDisplay = document.getElementById("artist");
+        const titleDisplay = document.getElementById("title");
+        const stationDisplay = document.getElementById("station");
+        const playPauseBtn = document.getElementById("play-pause-btn");
+        const prevBtn = document.getElementById("prev-btn");
+        const nextBtn = document.getElementById("next-btn");
+        const stationList = document.getElementById("station-list");
+        const errorMessageDisplay = document.getElementById("error-message");
+
+        const updateNowPlaying = (station) => {
+            radioImage.src = station.imageUrl;
+            artistDisplay.textContent = station.artist;
+            titleDisplay.textContent = station.title;
+            stationDisplay.textContent = station.name;
+        };
+
+        const playStation = (station) => {
+            if (isPlaying) {
+                player.pause();
+            }
+            player.src = station.url;
+            player.play().then(() => {
+                isPlaying = true;
+                playPauseBtn.innerHTML = `<i data-lucide="pause" class="w-10 h-10 text-white"></i>`;
+                updateNowPlaying(station);
+                errorMessageDisplay.textContent = ""; // Clear any previous error message
+            }).catch(error => {
+                console.error("Playback failed:", error);
+                errorMessageDisplay.textContent = "ไม่สามารถเล่นสถานีนี้ได้ โปรดลองอีกครั้ง";
+                isPlaying = false;
+                playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
+            });
+        };
+
+        const togglePlayPause = () => {
+            if (isPlaying) {
+                player.pause();
+                isPlaying = false;
+                playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
+            } else {
+                player.play().then(() => {
+                    isPlaying = true;
+                    playPauseBtn.innerHTML = `<i data-lucide="pause" class="w-10 h-10 text-white"></i>`;
+                }).catch(error => {
+                    console.error("Playback failed:", error);
+                    errorMessageDisplay.textContent = "ไม่สามารถเล่นสถานีนี้ได้ โปรดลองอีกครั้ง";
+                    isPlaying = false;
+                    playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
+                });
+            }
+        };
+
+        const playNextStation = () => {
+            currentStationIndex = (currentStationIndex + 1) % stations.length;
+            playStation(stations[currentStationIndex]);
+        };
+
+        const playPreviousStation = () => {
+            currentStationIndex = (currentStationIndex - 1 + stations.length) % stations.length;
+            playStation(stations[currentStationIndex]);
+        };
+
+        // ฟังก์ชัน setVolume และการผูก event listener สำหรับ volumeControl ถูกลบออกแล้ว
+
+        const populateStationList = () => {
+            stationList.innerHTML = ""; // Clear existing options
+            stations.forEach((station, index) => {
+                const option = document.createElement("option");
+                option.value = index;
+                option.textContent = station.name;
+                stationList.appendChild(option);
+            });
+            // Select the first station by default
+            if (stations.length > 0) {
+                stationList.value = 0;
+                updateNowPlaying(stations[0]);
+            }
+        };
+
+        stationList.addEventListener("change", () => {
+            const selectedIndex = parseInt(stationList.value);
+            currentStationIndex = selectedIndex;
+            playStation(stations[currentStationIndex]);
+        });
+
+        prevBtn.addEventListener("click", playPreviousStation);
+        nextBtn.addEventListener("click", playNextStation);
+        playPauseBtn.addEventListener("click", togglePlayPause);
+        // volumeControl.addEventListener("input", (event) => setVolume(event.target.value)); // ลบบรรทัดนี้ออก
+
+        // Initial setup
+        populateStationList();
+        if (stations.length > 0) {
+            playStation(stations[currentStationIndex]);
+        }
+
+        // Load icons using Lucide
+        lucide.createIcons();
+    </script>
+</body>
+</html>
