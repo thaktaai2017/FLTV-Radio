@@ -50,8 +50,6 @@
             </button>
         </div>
 
-        <!-- ส่วนควบคุมระดับเสียงถูกลบออกแล้ว -->
-
         <div id="station-list-container" class="w-full">
             <label for="station-list" class="block text-sm font-medium text-gray-300 mb-2">สถานีวิทยุ</label>
             <select id="station-list" class="w-full bg-gray-700/50 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5">
@@ -62,38 +60,41 @@
     </div>
 
     <script src="https://unpkg.com/lucide-react@latest/umd/lucide-react.min.js"></script>
+    <!-- เพิ่มไลบรารี hls.js สำหรับการเล่นสตรีมแบบ HLS (.m3u8) -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <script>
+        // ข้อมูลสถานีวิทยุ
         const stations = [
-             {
-                name: " 90 ลูกทุ่ง รักไทย",
+            {
+                name: "90 ลูกทุ่ง รักไทย",
                 artist: "ศิลปินต่างๆ",
                 title: "เพลงฮิต",
                 url: "http://radio11.plathong.net:8896/;stream.mp3",
                 imageUrl: "https://i.postimg.cc/D0ZXm9RB/90.jpg",
             },
             {
-                name: " ลูกทุ่งเน็ตเวิร์ค ",
+                name: "ลูกทุ่งเน็ตเวิร์ค",
                 artist: "ศิลปินต่างๆ",
                 title: "เพลงฮิต",
                 url: "http://media.login.in.th:8200/;stream.mp3",
                 imageUrl: "https://i.postimg.cc/WzLGzNMj/image.png",
             },
             {
-                name: " FM 95 ลูกทุ่งมหานคร",
+                name: "FM 95 ลูกทุ่งมหานคร",
                 artist: "ศิลปินต่างๆ",
                 title: "เพลงฮิต",
                 url: "https://rcdn.mcot.net/radiocdn_edge/fm95.stream_aac/chunklist.m3u8",
                 imageUrl: "https://i.postimg.cc/tgTX8Fnn/FM-95.png",
             },
             {
-                name: "Request Radio Country Music ",
+                name: "Request Radio Country Music",
                 artist: "ศิลปินต่างๆ",
                 title: "เพลงฮิต",
                 url: "http://27.254.142.208:8200/stream/1/",
                 imageUrl: "https://i.postimg.cc/j2d2qBLv/Request-Radio-Country-Music.png",
             },
             {
-                name: " COOL Fahrenheit 93 FM",
+                name: "COOL Fahrenheit 93 FM",
                 artist: "ศิลปินต่างๆ",
                 title: "เพลงฮิต",
                 url: "https://coolism-web.cdn.byteark.com/;stream/1",
@@ -142,7 +143,7 @@
                 imageUrl: "https://i.postimg.cc/j2d2qBLv/Request-Radio-Country-Music.png",
             },
             {
-                name: " Request Radio International Music",
+                name: "Request Radio International Music",
                 artist: "ศิลปินต่างๆ",
                 title: "เพลงฮิต",
                 url: "http://27.254.142.208:8400/stream/1/",
@@ -153,6 +154,10 @@
         const player = new Audio();
         let currentStationIndex = 0;
         let isPlaying = false;
+        let hlsPlayer = null; // ตัวแปรสำหรับ HLS player
+
+        // กำหนดให้ player สามารถเล่นอัตโนมัติได้เมื่อโหลด
+        player.autoplay = true;
 
         const radioImage = document.getElementById("radio-image");
         const artistDisplay = document.getElementById("artist");
@@ -172,21 +177,60 @@
         };
 
         const playStation = (station) => {
+            // หยุดการเล่นปัจจุบันก่อน
             if (isPlaying) {
                 player.pause();
-            }
-            player.src = station.url;
-            player.play().then(() => {
-                isPlaying = true;
-                playPauseBtn.innerHTML = `<i data-lucide="pause" class="w-10 h-10 text-white"></i>`;
-                updateNowPlaying(station);
-                errorMessageDisplay.textContent = ""; // Clear any previous error message
-            }).catch(error => {
-                console.error("Playback failed:", error);
-                errorMessageDisplay.textContent = "ไม่สามารถเล่นสถานีนี้ได้ โปรดลองอีกครั้ง";
                 isPlaying = false;
-                playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
-            });
+            }
+
+            // ถ้ามี HLS player เก่า ให้ทำลายทิ้งก่อน
+            if (hlsPlayer) {
+                hlsPlayer.destroy();
+                hlsPlayer = null;
+            }
+
+            // ตรวจสอบว่าเป็นลิงก์ HLS (.m3u8) หรือไม่
+            if (station.url.endsWith('.m3u8') && Hls.isSupported()) {
+                errorMessageDisplay.textContent = ""; // เคลียร์ข้อความ error
+                hlsPlayer = new Hls();
+                hlsPlayer.attachMedia(player);
+                hlsPlayer.on(Hls.Events.MEDIA_ATTACHED, function () {
+                    hlsPlayer.loadSource(station.url);
+                    hlsPlayer.on(Hls.Events.MANIFEST_PARSED, function (event, data) {
+                        player.play().then(() => {
+                            isPlaying = true;
+                            playPauseBtn.innerHTML = `<i data-lucide="pause" class="w-10 h-10 text-white"></i>`;
+                            updateNowPlaying(station);
+                        }).catch(error => {
+                            console.error("Playback failed:", error);
+                            errorMessageDisplay.textContent = "ไม่สามารถเล่นสถานีนี้ได้ โปรดลองอีกครั้ง";
+                            isPlaying = false;
+                            playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
+                        });
+                    });
+                });
+                hlsPlayer.on(Hls.Events.ERROR, function (event, data) {
+                    // จัดการข้อผิดพลาดที่เกิดขึ้น
+                    console.error('HLS.js error:', data);
+                    errorMessageDisplay.textContent = "เกิดข้อผิดพลาดในการเล่นสตรีม HLS";
+                    isPlaying = false;
+                    playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
+                });
+            } else {
+                // สำหรับลิงก์ทั่วไป (mp3, aac ฯลฯ)
+                player.src = station.url;
+                player.play().then(() => {
+                    isPlaying = true;
+                    playPauseBtn.innerHTML = `<i data-lucide="pause" class="w-10 h-10 text-white"></i>`;
+                    updateNowPlaying(station);
+                    errorMessageDisplay.textContent = ""; // เคลียร์ข้อความ error
+                }).catch(error => {
+                    console.error("Playback failed:", error);
+                    errorMessageDisplay.textContent = "ไม่สามารถเล่นสถานีนี้ได้ โปรดลองอีกครั้ง";
+                    isPlaying = false;
+                    playPauseBtn.innerHTML = `<i data-lucide="play" class="w-10 h-10 text-white"></i>`;
+                });
+            }
         };
 
         const togglePlayPause = () => {
@@ -210,24 +254,24 @@
         const playNextStation = () => {
             currentStationIndex = (currentStationIndex + 1) % stations.length;
             playStation(stations[currentStationIndex]);
+            stationList.value = currentStationIndex; // อัปเดต dropdown
         };
 
         const playPreviousStation = () => {
             currentStationIndex = (currentStationIndex - 1 + stations.length) % stations.length;
             playStation(stations[currentStationIndex]);
+            stationList.value = currentStationIndex; // อัปเดต dropdown
         };
 
-        // ฟังก์ชัน setVolume และการผูก event listener สำหรับ volumeControl ถูกลบออกแล้ว
-
         const populateStationList = () => {
-            stationList.innerHTML = ""; // Clear existing options
+            stationList.innerHTML = ""; // เคลียร์ตัวเลือกที่มีอยู่
             stations.forEach((station, index) => {
                 const option = document.createElement("option");
                 option.value = index;
                 option.textContent = station.name;
                 stationList.appendChild(option);
             });
-            // Select the first station by default
+            // ตั้งค่าสถานีแรกเป็นค่าเริ่มต้น
             if (stations.length > 0) {
                 stationList.value = 0;
                 updateNowPlaying(stations[0]);
@@ -243,15 +287,14 @@
         prevBtn.addEventListener("click", playPreviousStation);
         nextBtn.addEventListener("click", playNextStation);
         playPauseBtn.addEventListener("click", togglePlayPause);
-        // volumeControl.addEventListener("input", (event) => setVolume(event.target.value)); // ลบบรรทัดนี้ออก
 
-        // Initial setup
+        // ตั้งค่าเริ่มต้น
         populateStationList();
         if (stations.length > 0) {
             playStation(stations[currentStationIndex]);
         }
 
-        // Load icons using Lucide
+        // โหลดไอคอนโดยใช้ Lucide
         lucide.createIcons();
     </script>
 </body>
